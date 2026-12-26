@@ -536,7 +536,7 @@
         const pinPopupClose = document.getElementById('pin-popup-close');
 
         // DEFAULT PIN (18 Oktober = 1810)
-        const SECRET_PIN = "2012";
+        const SECRET_PIN = "2812";
 
         let pinAttempt = 0;
         let popupTimeout = null;
@@ -548,7 +548,7 @@
                 showCat: true,
                 catSrc: 'img/cat-warning.png',
                 emoji: '',
-                message: 'Masa Hari Anniversary Kita Sayang Lupa?',
+                message: 'Masa Hari Special Kamu Lupa?',
                 buttonText: 'Iya iya Maaf 😭'
             },
             {
@@ -759,109 +759,24 @@
 })();
 
 // ==========================================
-// 1. FUNGSI FOTO MEMBESAR (LIGHTBOX), DEK 5 KARTU INTERAKTIF & PEMUTAR EMBED
+// 1. FUNGSI FOTO MEMBESAR (LIGHTBOX)
 // ==========================================
-function normalizeEmbedInfo(rawUrl) {
-    if (!rawUrl) return { embedUrl: '', platform: '' };
-    const url = rawUrl.trim();
-
-    // Deteksi YouTube (mendukung link watch?v=, youtu.be/, shorts/, live/, maupun embed/)
-    const ytMatch = url.match(/(?:youtube\.com\/(?:embed\/|shorts\/|live\/|watch\?(?:.*&)?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    if (ytMatch) {
-        const videoId = ytMatch[1];
-        const embedUrl = url.includes('/embed/')
-            ? url
-            : `https://www.youtube.com/embed/${videoId}?rel=0`;
-        return {
-            embedUrl,
-            platform: 'youtube',
-            videoId,
-            thumbUrl: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
-        };
-    }
-    if (url.includes('youtube.com') || url.includes('youtu.be')) {
-        return { embedUrl: url, platform: 'youtube' };
-    }
-
-    // Deteksi Spotify (mendukung link share biasa open.spotify.com/track/... maupun /embed/)
-    const spMatch = url.match(/open\.spotify\.com\/(?:intl-[a-zA-Z-]+\/)?(?:embed\/)?(track|album|playlist|artist)\/([a-zA-Z0-9]+)/);
-    if (spMatch) {
-        const spType = spMatch[1];
-        const spId = spMatch[2];
-        const embedUrl = url.includes('/embed/')
-            ? url
-            : `https://open.spotify.com/embed/${spType}/${spId}?utm_source=generator`;
-        return {
-            embedUrl,
-            platform: 'spotify',
-            publicUrl: `https://open.spotify.com/${spType}/${spId}`
-        };
-    }
-    if (url.includes('spotify.com')) {
-        return { embedUrl: url, platform: 'spotify' };
-    }
-
-    if (url.includes('facebook.com')) {
-        return { embedUrl: url, platform: 'facebook' };
-    }
-
-    return { embedUrl: url, platform: 'other' };
-}
-
 function openMediaModalFromCard(el) {
     const modal = document.getElementById('image-modal');
     const modalImg = document.getElementById('modal-img');
     const modalIframe = document.getElementById('modal-iframe');
     const modalCaption = document.getElementById('modal-caption');
-    if (!modal || !modalImg || !modalIframe) return;
+    if (!modal || !modalImg) return;
 
     if (modalCaption) modalCaption.innerText = '';
     modalImg.style.display = 'block';
-    modalIframe.style.display = 'none';
-    modalIframe.src = '';
-
-    // A. Kartu dengan data-embed (YouTube / Spotify / dll)
-    if (el.classList.contains('planet-card') && el.hasAttribute('data-embed')) {
-        modalImg.style.display = 'none';
-        modalIframe.style.display = 'block';
-
-        const info = normalizeEmbedInfo(el.getAttribute('data-embed'));
-        modalIframe.src = info.embedUrl;
-
-        // Jeda musik latar website sementara saat memutar YouTube / Spotify
-        const bgMusic = document.getElementById('bg-music');
-        if (bgMusic && !bgMusic.paused) {
-            bgMusic.pause();
-            bgMusic.dataset.resumeAfterModal = 'true';
-        }
-
-        modalIframe.classList.remove('iframe-spotify', 'iframe-youtube', 'iframe-facebook');
-        if (info.platform === 'youtube') {
-            modalIframe.classList.add('iframe-youtube');
-        } else if (info.platform === 'spotify') {
-            modalIframe.classList.add('iframe-spotify');
-        } else if (info.platform === 'facebook') {
-            modalIframe.classList.add('iframe-facebook');
-        }
-
-        const customCaption = el.getAttribute('data-caption');
-        const capNode = el.querySelector('.planet-caption');
-        const teksCaption = customCaption ? customCaption : (capNode ? capNode.innerText : '');
-        if (modalCaption) modalCaption.innerText = teksCaption;
+    if (modalIframe) {
+        modalIframe.style.display = 'none';
+        modalIframe.src = '';
     }
-    // B. Kartu Favorit Biasa (Food / Drink / Person)
-    else if (el.classList.contains('planet-card')) {
-        const imgNode = el.querySelector('img');
-        if (imgNode) modalImg.src = imgNode.src;
-        modalImg.style.aspectRatio = '3 / 4';
 
-        const customCaption = el.getAttribute('data-caption');
-        const capNode = el.querySelector('.planet-caption');
-        const teksCaption = customCaption ? customCaption : (capNode ? capNode.innerText : '');
-        if (modalCaption) modalCaption.innerText = teksCaption;
-    }
-    // C. Kartu Polaroid
-    else if (el.classList.contains('polaroid')) {
+    // A. Kartu Polaroid
+    if (el.classList.contains('polaroid')) {
         const imgEl = el.querySelector('img');
         if (imgEl) modalImg.src = imgEl.src;
         modalImg.style.aspectRatio = '3 / 4';
@@ -876,7 +791,7 @@ function openMediaModalFromCard(el) {
         const teksCaption = customCaption ? customCaption : (capElem ? capElem.innerText : '');
         if (modalCaption) modalCaption.innerText = teksCaption;
     }
-    // D. Foto Galeri Scratch Card
+    // B. Foto Galeri Scratch Card
     else {
         modalImg.src = el.src;
         modalImg.style.aspectRatio = '9 / 16';
@@ -890,280 +805,8 @@ function openMediaModalFromCard(el) {
     modal.classList.add('show-modal');
 }
 
-function initInteractiveFavoritesDeck() {
-    const stage = document.getElementById('fav-deck-stage');
-    const cards = Array.from(document.querySelectorAll('.fav-card'));
-    const tabs = Array.from(document.querySelectorAll('.fav-tab-pill'));
-    const dots = Array.from(document.querySelectorAll('.fav-dot'));
-    const prevBtn = document.getElementById('fav-prev-btn');
-    const nextBtn = document.getElementById('fav-next-btn');
-
-    if (!stage || cards.length === 0) return;
-
-    const total = cards.length;
-    let activeIndex = 0;
-
-    // Sinkronkan thumbnail otomatis untuk YouTube & Spotify hanya jika belum memakai foto lokal khusus
-    cards.forEach(card => {
-        if (!card.hasAttribute('data-embed')) return;
-        const info = normalizeEmbedInfo(card.getAttribute('data-embed'));
-
-        if (info.platform === 'youtube' && info.thumbUrl) {
-            const ytImg = card.querySelector('.yt-auto-thumb');
-            if (ytImg) {
-                const rawSrc = (ytImg.getAttribute('src') || '').trim();
-                if (!rawSrc || rawSrc.includes('img.youtube.com')) {
-                    ytImg.src = info.thumbUrl;
-                } else {
-                    ytImg.addEventListener('error', () => { ytImg.src = info.thumbUrl; }, { once: true });
-                }
-            }
-        } else if (info.platform === 'spotify' && info.publicUrl) {
-            const spImg = card.querySelector('.spotify-auto-thumb');
-            if (spImg) {
-                const rawSrc = (spImg.getAttribute('src') || '').trim();
-                const fetchSpotifyThumb = () => {
-                    fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(info.publicUrl))
-                        .then(res => (res.ok ? res.json() : null))
-                        .then(data => {
-                            if (data && data.thumbnail_url) {
-                                spImg.src = data.thumbnail_url;
-                            }
-                        })
-                        .catch(() => { });
-                };
-                if (!rawSrc || rawSrc === 'img/2.jpeg' || rawSrc.includes('spotifycdn.com')) {
-                    fetchSpotifyThumb();
-                } else {
-                    spImg.addEventListener('error', fetchSpotifyThumb, { once: true });
-                }
-            }
-        }
-    });
-
-    function getCircularOffset(index, center) {
-        let diff = index - center;
-        const half = Math.floor(total / 2);
-        if (diff > half) diff -= total;
-        if (diff < -half) diff += total;
-        return diff;
-    }
-
-    function layoutDeck(dragOffsetX = 0, tiltX = 0, tiltY = 0) {
-        const isMobile = window.innerWidth <= 600;
-        const stepX1 = isMobile ? 76 : 118;
-        const stepX2 = isMobile ? 126 : 200;
-
-        cards.forEach((card, i) => {
-            const offset = getCircularOffset(i, activeIndex);
-            const absOff = Math.abs(offset);
-
-            card.classList.toggle('is-active', offset === 0);
-
-            let tx = 0;
-            let ty = 0;
-            let tz = 0;
-            let rotZ = 0;
-            let rotY = 0;
-            let rotX = 0;
-            let scale = 1;
-            let opacity = 1;
-            let zIndex = 10 - absOff * 2;
-
-            if (offset === 0) {
-                tx = dragOffsetX * 0.55;
-                ty = Math.abs(dragOffsetX) * 0.04;
-                tz = 30;
-                rotZ = dragOffsetX * 0.045;
-                rotY = tiltY + dragOffsetX * 0.04;
-                rotX = tiltX;
-                scale = 1;
-                opacity = 1;
-                zIndex = 12;
-            } else if (absOff === 1) {
-                const dir = Math.sign(offset);
-                tx = dir * stepX1 + dragOffsetX * 0.22;
-                ty = 16;
-                tz = -45;
-                rotZ = dir * 8;
-                rotY = dir * -14;
-                scale = 0.86;
-                opacity = 0.92;
-                zIndex = 8;
-            } else {
-                const dir = Math.sign(offset);
-                tx = dir * stepX2 + dragOffsetX * 0.1;
-                ty = 34;
-                tz = -110;
-                rotZ = dir * 15;
-                rotY = dir * -22;
-                scale = 0.73;
-                opacity = 0.62;
-                zIndex = 4;
-            }
-
-            card.style.zIndex = String(zIndex);
-            card.style.opacity = String(opacity);
-            card.style.transform =
-                `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz}px) ` +
-                `rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg) ` +
-                `scale(${scale})`;
-        });
-
-        tabs.forEach((tab, idx) => tab.classList.toggle('active', idx === activeIndex));
-        dots.forEach((dot, idx) => dot.classList.toggle('active', idx === activeIndex));
-    }
-
-    function goToCard(newIndex) {
-        activeIndex = ((newIndex % total) + total) % total;
-        layoutDeck(0, 0, 0);
-    }
-
-    // Tab kategori & indikator titik
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            const idx = parseInt(tab.getAttribute('data-index'), 10);
-            if (!isNaN(idx)) goToCard(idx);
-        });
-    });
-
-    dots.forEach(dot => {
-        dot.addEventListener('click', () => {
-            const idx = parseInt(dot.getAttribute('data-index'), 10);
-            if (!isNaN(idx)) goToCard(idx);
-        });
-    });
-
-    if (prevBtn) prevBtn.addEventListener('click', () => goToCard(activeIndex - 1));
-    if (nextBtn) nextBtn.addEventListener('click', () => goToCard(activeIndex + 1));
-
-    // Drag / Swipe interaktif (Touch & Mouse) + 3D Tilt pada kartu tengah
-    let isPointerDown = false;
-    let startX = 0;
-    let startY = 0;
-    let currentDragX = 0;
-    let movedSignificantly = false;
-    let dragLockHorizontal = null;
-
-    function onDragStart(clientX, clientY) {
-        isPointerDown = true;
-        startX = clientX;
-        startY = clientY;
-        currentDragX = 0;
-        movedSignificantly = false;
-        dragLockHorizontal = null;
-        cards.forEach(c => c.classList.add('is-dragging'));
-    }
-
-    function onDragMove(clientX, clientY, e) {
-        if (!isPointerDown) return false;
-        const dx = clientX - startX;
-        const dy = clientY - startY;
-
-        if (dragLockHorizontal === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
-            dragLockHorizontal = Math.abs(dx) > Math.abs(dy);
-        }
-
-        if (dragLockHorizontal === false) {
-            return false;
-        }
-
-        if (Math.abs(dx) > 10) {
-            movedSignificantly = true;
-            if (e && e.cancelable) e.preventDefault();
-        }
-
-        currentDragX = Math.max(-180, Math.min(180, dx));
-        layoutDeck(currentDragX, 0, 0);
-        return true;
-    }
-
-    function onDragEnd() {
-        if (!isPointerDown) return;
-        isPointerDown = false;
-        cards.forEach(c => c.classList.remove('is-dragging'));
-
-        if (currentDragX <= -45) {
-            goToCard(activeIndex + 1);
-        } else if (currentDragX >= 45) {
-            goToCard(activeIndex - 1);
-        } else {
-            layoutDeck(0, 0, 0);
-        }
-        currentDragX = 0;
-    }
-
-    stage.addEventListener('touchstart', (e) => {
-        if (e.touches.length > 0) {
-            onDragStart(e.touches[0].clientX, e.touches[0].clientY);
-        }
-    }, { passive: true });
-
-    stage.addEventListener('touchmove', (e) => {
-        if (e.touches.length > 0) {
-            onDragMove(e.touches[0].clientX, e.touches[0].clientY, e);
-        }
-    }, { passive: false });
-
-    stage.addEventListener('touchend', onDragEnd);
-    stage.addEventListener('touchcancel', onDragEnd);
-
-    stage.addEventListener('mousedown', (e) => {
-        onDragStart(e.clientX, e.clientY);
-    });
-
-    window.addEventListener('mousemove', (e) => {
-        if (isPointerDown) {
-            onDragMove(e.clientX, e.clientY, e);
-        }
-    });
-
-    window.addEventListener('mouseup', onDragEnd);
-
-    // Klik pada kartu: kartu samping -> geser ke tengah; kartu tengah -> buka foto / player YouTube / Spotify
-    cards.forEach((card, idx) => {
-        card.addEventListener('click', (e) => {
-            if (movedSignificantly) {
-                e.preventDefault();
-                e.stopPropagation();
-                movedSignificantly = false;
-                return;
-            }
-
-            if (idx !== activeIndex) {
-                goToCard(idx);
-            } else {
-                openMediaModalFromCard(card);
-            }
-        });
-
-        // 3D Tilt & Glare interaktif saat kursor bergerak di atas kartu tengah
-        card.addEventListener('mousemove', (e) => {
-            if (isPointerDown || idx !== activeIndex) return;
-            const rect = card.getBoundingClientRect();
-            const px = (e.clientX - rect.left) / rect.width;
-            const py = (e.clientY - rect.top) / rect.height;
-            const tiltX = (0.5 - py) * 13;
-            const tiltY = (px - 0.5) * 15;
-
-            card.style.setProperty('--glare-x', (px * 100).toFixed(1) + '%');
-            card.style.setProperty('--glare-y', (py * 100).toFixed(1) + '%');
-            layoutDeck(0, tiltX, tiltY);
-        });
-
-        card.addEventListener('mouseleave', () => {
-            if (!isPointerDown && idx === activeIndex) {
-                layoutDeck(0, 0, 0);
-            }
-        });
-    });
-
-    window.addEventListener('resize', () => layoutDeck(0, 0, 0));
-    layoutDeck(0, 0, 0);
-}
-
 document.addEventListener("DOMContentLoaded", function () {
-    const daftarFoto = document.querySelectorAll('.gallery-scroll img, .polaroid');
+    const daftarFoto = document.querySelectorAll('.polaroid');
     if (daftarFoto.length > 0) {
         daftarFoto.forEach(foto => {
             foto.addEventListener('click', function () {
@@ -1172,15 +815,11 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    initInteractiveFavoritesDeck();
-
     const semuaTeksKetikan = document.querySelectorAll('.typing-text');
     semuaTeksKetikan.forEach(el => {
         el.setAttribute('data-teks', el.innerHTML);
         el.innerHTML = '';
     });
-
-    initVideoMemories();
 });
 
 // Fungsi Menutup Layar & Mematikan Lagu
@@ -1208,292 +847,6 @@ function tutupModal() {
             modalImg.style.maxHeight = "";
         }
     }
-}
-
-// ==========================================
-// 1.B PENGATURAN VIDEO CORE MEMORIES & SINKRONISASI SUARA
-// ==========================================
-function initVideoMemories() {
-    const videos = document.querySelectorAll('.memory-video');
-    const muteButtons = document.querySelectorAll('.video-mute-toggle');
-    const bgMusic = document.getElementById('bg-music');
-
-    function updateMuteButtonUI(video) {
-        const btn = document.querySelector(`.video-mute-toggle[data-video-target="${video.id}"]`);
-        if (!btn) return;
-        const isMutedNow = video.muted || video.volume === 0;
-        if (isMutedNow) {
-            btn.textContent = '🔇 Tap suara';
-            btn.classList.add('is-muted');
-            btn.classList.remove('is-unmuted');
-        } else {
-            btn.textContent = '🔊 Suara On';
-            btn.classList.remove('is-muted');
-            btn.classList.add('is-unmuted');
-        }
-    }
-
-    // Sinkronisasi otomatis audio:
-    // Jika ada video yang di-unmute dan sedang berputar, hentikan sementara backsound website.
-    // Jika semua video di-mute / dijeda, lanjutkan kembali backsound website secara otomatis.
-    function syncBgMusicWithVideoAudio() {
-        if (!bgMusic) return;
-
-        let isAnyVideoProducingSound = false;
-        videos.forEach(v => {
-            if (!v.paused && !v.muted && v.volume > 0) {
-                isAnyVideoProducingSound = true;
-            }
-        });
-
-        if (isAnyVideoProducingSound) {
-            if (!bgMusic.paused) {
-                bgMusic.pause();
-                bgMusic.dataset.pausedByVideo = 'true';
-            }
-        } else {
-            if (bgMusic.dataset.pausedByVideo === 'true') {
-                delete bgMusic.dataset.pausedByVideo;
-                bgMusic.play().catch(() => { });
-            }
-        }
-    }
-
-    // Pastikan icon play/pause di pop-up musik selalu sinkron dengan status bg-music
-    if (bgMusic && !bgMusic.dataset.listenersAttached) {
-        bgMusic.dataset.listenersAttached = 'true';
-        bgMusic.addEventListener('play', () => {
-            const iconPlay = document.getElementById('icon-play');
-            const iconPause = document.getElementById('icon-pause');
-            if (iconPlay) iconPlay.style.display = 'none';
-            if (iconPause) iconPause.style.display = 'block';
-        });
-        bgMusic.addEventListener('pause', () => {
-            const iconPlay = document.getElementById('icon-play');
-            const iconPause = document.getElementById('icon-pause');
-            if (iconPlay) iconPlay.style.display = 'block';
-            if (iconPause) iconPause.style.display = 'none';
-        });
-    }
-
-    function updateVideoRatio(video) {
-        if (video.videoWidth && video.videoHeight) {
-            const container = video.closest('.video-frame-container');
-            if (container) {
-                container.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
-            }
-        }
-    }
-
-    videos.forEach(video => {
-        // Default suara di-mute agar autoplay berjalan lancar di semua browser
-        video.defaultMuted = true;
-        video.muted = true;
-        video.loop = true;
-        updateMuteButtonUI(video);
-
-        // Sesuaikan rasio kontainer secara dinamis dengan rasio asli file video
-        video.addEventListener('loadedmetadata', function () {
-            updateVideoRatio(this);
-            checkOrientation();
-        });
-
-        video.addEventListener('canplay', function () {
-            updateVideoRatio(this);
-        });
-
-        if (video.readyState >= 1) {
-            updateVideoRatio(video);
-        }
-
-        // Saat video mulai diputar
-        video.addEventListener('play', function () {
-            delete video.dataset.userPaused;
-            // Jika video ini sedang tidak di-mute, mute video lain agar suara tidak bertumpuk
-            if (!video.muted && video.volume > 0) {
-                videos.forEach(otherVideo => {
-                    if (otherVideo !== video && !otherVideo.muted) {
-                        otherVideo.muted = true;
-                        updateMuteButtonUI(otherVideo);
-                    }
-                });
-            }
-            syncBgMusicWithVideoAudio();
-        });
-
-        // Saat user unmute / mute / ubah volume (baik dari kontrol bawaan maupun tombol)
-        video.addEventListener('volumechange', function () {
-            updateMuteButtonUI(video);
-
-            // Jika video baru saja di-unmute: mute video lainnya & pastikan video ini berjalan
-            if (!video.muted && video.volume > 0) {
-                videos.forEach(otherVideo => {
-                    if (otherVideo !== video && !otherVideo.muted) {
-                        otherVideo.muted = true;
-                        updateMuteButtonUI(otherVideo);
-                    }
-                });
-                if (video.paused) {
-                    video.play().catch(() => { });
-                }
-            }
-
-            syncBgMusicWithVideoAudio();
-        });
-
-        // Saat video dijeda (pause)
-        video.addEventListener('pause', function () {
-            syncBgMusicWithVideoAudio();
-        });
-
-        // Saat video selesai diputar (jika loop dimatikan)
-        video.addEventListener('ended', function () {
-            syncBgMusicWithVideoAudio();
-        });
-    });
-
-    // Tombol cepat Tap Suara (Mute / Unmute) di pojok kanan atas video
-    muteButtons.forEach(btn => {
-        btn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            const targetId = btn.getAttribute('data-video-target');
-            const video = document.getElementById(targetId);
-            if (!video) return;
-
-            const willUnmute = video.muted || video.volume === 0;
-            if (willUnmute) {
-                // Mute video lain terlebih dahulu
-                videos.forEach(otherVideo => {
-                    if (otherVideo !== video) {
-                        otherVideo.muted = true;
-                        updateMuteButtonUI(otherVideo);
-                    }
-                });
-                video.muted = false;
-                if (video.volume === 0) video.volume = 1;
-                if (video.paused) {
-                    video.play().catch(() => { });
-                }
-            } else {
-                video.muted = true;
-            }
-
-            updateMuteButtonUI(video);
-            syncBgMusicWithVideoAudio();
-        });
-    });
-
-    // Autoplay otomatis saat bagian video terlihat di layar
-    if ('IntersectionObserver' in window) {
-        const videoObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                const vid = entry.target;
-                if (entry.isIntersecting) {
-                    if (vid.paused && vid.dataset.userPaused !== 'true') {
-                        vid.play().catch(() => { });
-                    }
-                } else {
-                    // Jika video di-scroll keluar layar saat sedang bersuara, mute kembali agar backsound website menyala lagi
-                    if (!vid.muted) {
-                        vid.muted = true;
-                        updateMuteButtonUI(vid);
-                        syncBgMusicWithVideoAudio();
-                    }
-                }
-            });
-        }, { threshold: 0.25 });
-
-        videos.forEach(v => videoObserver.observe(v));
-    }
-
-    // Fungsi global untuk memulai autoplay semua video saat halaman utama dibuka
-    window.startAutoplayMemoryVideos = function () {
-        videos.forEach(v => {
-            v.defaultMuted = true;
-            if (v.paused) {
-                v.play().catch(() => { });
-            }
-        });
-    };
-
-    // Pengecekan orientasi layar (hanya tampilkan overlay jika video benar-benar landscape)
-    function checkOrientation() {
-        const isLandscape = window.matchMedia("(orientation: landscape)").matches || (window.innerWidth > window.innerHeight);
-        const isMobile = window.innerWidth <= 768 || ('ontouchstart' in window && window.innerWidth <= 900);
-
-        const overlays = document.querySelectorAll('.rotate-lock-overlay');
-        overlays.forEach(overlay => {
-            const card = overlay.closest('.video-card-item');
-            const video = card ? card.querySelector('.memory-video') : null;
-            const isVideoLandscape = video && video.videoWidth && video.videoHeight && (video.videoWidth > video.videoHeight);
-
-            // Hanya tampilkan saran putar layar jika videonya landscape dan belum di-dismiss
-            if (!isVideoLandscape || overlay.dataset.dismissed === 'true') {
-                overlay.style.display = 'none';
-                return;
-            }
-
-            if (isMobile && !isLandscape) {
-                overlay.style.display = 'flex';
-            } else {
-                overlay.style.display = 'none';
-            }
-        });
-    }
-
-    window.addEventListener('resize', checkOrientation);
-    window.addEventListener('orientationchange', function () {
-        setTimeout(checkOrientation, 250);
-    });
-    checkOrientation();
-}
-
-// Handler tombol putar layar penuh (fullscreen)
-function handleRotateAndPlay(videoId) {
-    const video = document.getElementById('video-memories-' + videoId);
-    if (!video) return;
-
-    const overlay = document.getElementById('rotate-overlay-' + videoId);
-    if (overlay) {
-        overlay.style.display = 'none';
-        overlay.dataset.dismissed = 'true';
-    }
-
-    // Otomatis mute saat memutar video
-    video.muted = true;
-
-    // Masuk fullscreen dan coba kunci orientasi horizontal
-    if (video.requestFullscreen) {
-        video.requestFullscreen().catch(() => { });
-    } else if (video.webkitRequestFullscreen) {
-        video.webkitRequestFullscreen();
-    } else if (video.webkitEnterFullscreen) {
-        // Safari iOS
-        video.webkitEnterFullscreen();
-    }
-
-    if (screen.orientation && screen.orientation.lock) {
-        screen.orientation.lock('landscape').catch(() => { });
-    }
-
-    video.play().catch(() => { });
-}
-
-// Handler tombol tonton langsung tanpa putar layar
-function handlePlayDirect(videoId) {
-    const video = document.getElementById('video-memories-' + videoId);
-    if (!video) return;
-
-    const overlay = document.getElementById('rotate-overlay-' + videoId);
-    if (overlay) {
-        overlay.style.display = 'none';
-        overlay.dataset.dismissed = 'true';
-    }
-
-    // Otomatis mute saat memutar video
-    video.muted = true;
-
-    video.play().catch(() => { });
 }
 
 // ==========================================
@@ -1530,10 +883,6 @@ function bukaKado() {
 
         if (landingPage) landingPage.style.display = 'none';
         if (mainContent) mainContent.classList.remove('hidden');
-
-        if (typeof window.startAutoplayMemoryVideos === 'function') {
-            window.startAutoplayMemoryVideos();
-        }
 
         jalankanAnimasiScroll();
     }, 450);
@@ -1635,16 +984,10 @@ function toggleMusic() {
     if (!bgMusic) return;
 
     if (bgMusic.paused) {
-        delete bgMusic.dataset.pausedByVideo;
-        // Jika user menyalakan backsound manual, mute video yang sedang bersuara agar tidak tabrakan
-        document.querySelectorAll('.memory-video').forEach(v => {
-            if (!v.muted) v.muted = true;
-        });
         bgMusic.play().catch(console.error);
         iconPlay.style.display = 'none';
         iconPause.style.display = 'block';
     } else {
-        delete bgMusic.dataset.pausedByVideo;
         bgMusic.pause();
         iconPlay.style.display = 'block';
         iconPause.style.display = 'none';
